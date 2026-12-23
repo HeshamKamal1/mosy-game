@@ -11,7 +11,7 @@ button{font:inherit;font-size:16px;border:0;border-radius:14px;background:var(--
 button.on{background:var(--on);color:#fff}
 #top,#ctl{display:flex;flex-wrap:wrap;justify-content:center}
 #ttl{margin-left:auto;align-self:center;font-weight:800;font-size:20px;color:var(--on);padding:0 10px;white-space:nowrap}
-#cw{flex:1;position:relative;min-height:0}#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#zb{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column}#zb button{width:50px;height:50px;font-size:28px;padding:0;opacity:.92}
+#cw{flex:1;position:relative;min-height:0}#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#zb{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column}#joy{position:absolute;left:10px;bottom:10px;width:150px;height:150px;border-radius:50%;background:#0003}#joy button{position:absolute;width:50px;height:50px;padding:0;margin:0;font-size:22px;border-radius:50%}#zb button{width:50px;height:50px;font-size:28px;padding:0;opacity:.92}
 #pal{display:flex;overflow-x:auto;gap:6px;padding:4px 6px}
 #pal button{flex:none;padding:4px;width:64px;height:64px}
 #pal img,.g img{max-width:100%;max-height:100%;object-fit:contain}
@@ -26,8 +26,8 @@ button.on{background:var(--on);color:#fff}
 select,input[type=text]{font-size:16px;padding:8px;border-radius:10px;margin:4px}
 small{opacity:.75}
 </style></head><body><div id="app">
-<div id="top"><button data-m="build" class="on">🔨 Build</button><button data-m="drive">🚗 Drive</button><button id="add">📸 New toy</button><button id="gar">🏠 Garage</button><div id="ttl">Moses Play World</div></div>
-<div id="cw"><canvas id="cv"></canvas><div id="zb"><button data-a="zi">+</button><button data-a="zo">−</button></div></div>
+<div id="top"><button data-m="build" class="on">🔨 Build</button><button data-m="drive">🚗 Drive</button><button id="add">📸 New toy</button><button id="gar">🏠 Garage</button><button id="nw">🆕 New world</button><div id="ttl">Moses Play World</div></div>
+<div id="cw"><canvas id="cv"></canvas><div id="joy" hidden><button data-a="U" style="left:50px;top:0" title="Hill up">▲</button><button data-a="D" style="left:50px;bottom:0" title="Hill down">▼</button><button data-a="L" style="left:0;top:50px" title="Left">◀</button><button data-a="R" style="right:0;top:50px" title="Right">▶</button><button data-a="S" style="left:50px;top:50px" title="Straight">●</button></div><div id="zb"><button data-a="zi">+</button><button data-a="zo">−</button></div></div>
 <div id="ctl"></div><div id="pal"></div></div>
 
 <div class="modal" id="am" hidden><div class="card">
@@ -38,19 +38,20 @@ small{opacity:.75}
 <canvas id="pv"></canvas><br><small>Tap the background in the picture to remove it. Toys should face right.</small><br>
 <label>Cut-out strength <input type="range" id="tol" min="10" max="140" value="55"></label><br>
 <label><input type="checkbox" id="car" checked> Cartoon look</label><br>
-<select id="kind"><option value="vehicle">🚗 Vehicle</option><option value="building">🏠 Building</option><option value="tree">🌳 Tree</option><option value="lake">💧 Lake</option><option value="boat">⛵ Boat</option><option value="train">🚂 Train</option></select>
+<select id="kind"><option value="vehicle">🚗 Vehicle</option><option value="building">🏠 Building</option><option value="tree">🌳 Tree</option><option value="lake">💧 Lake</option><option value="boat">⛵ Boat</option><option value="train">🚂 Train</option><option value="animal">🐄 Animal</option></select>
 <input type="text" id="nm" placeholder="Name" size="12"><br>
 <button id="save" class="on">✅ Save</button></div>
 <button id="acl">Close</button></div></div>
 
+<div class="modal" id="cm" hidden><div class="card"><b>Erase everything and start a new world?</b><br><small>Roads, tracks, river, buildings, trees, lakes, animals and lights will be erased. Your Garage toys stay.</small><br><button id="cy" class="on">Yes, erase it</button><button id="cn">Cancel</button></div></div>
 <div class="modal" id="gm" hidden><div class="card"><b>🏠 My Garage</b><br><small>Tap a vehicle to drive it. ✕ deletes your own toys.</small>
 <div class="grid" id="gg"></div><button id="gcl">Close</button></div></div>
 
 <script>
 const $=s=>document.querySelector(s),cv=$('#cv'),cx=cv.getContext('2d');
-const S=20,Y=.6,HT={vehicle:56,building:110,tree:90,lake:70,boat:52,train:60};
+const S=20,Y=.6,HT={vehicle:56,building:110,tree:90,lake:70,boat:52,train:60,animal:40};
 let W=0,H=0,mode='build',cam={x:-200,y:-250},sel='b0',tool=null,veh='v0',veh2=null,boat=null,train=null,tr1={t:0,b:0,d:1},tb=0,bdir=1,t={t:0,b:0,d:1},t2={t:4,b:0,d:1},slot=0,going=false;
-let pts=[],placed=[],custom=[],hist=[],rv=[],target='road',br=[],bj=0,lev=0,st=0,zm=1,rpts=[],rbr=[],rbj=0,rlev=0,rhist=[],rsx=0,cur=0,net=0,lights=[];const items={};
+let pts=[],placed=[],custom=[],hist=[],rv=[],target='road',br=[],bj=0,lev=0,st=0,zm=1,rpts=[],rbr=[],rbj=0,rlev=0,rhist=[],rsx=0,cur=0,net=0,lights=[],ani=[],fol=0;const items={};
 function mk(id,kind,name,url){const im=new Image();im.src=url;items[id]={id,kind,name,url,im}}
 [['v0','vehicle','🚗',1],['v1','vehicle','🚚',1],['v2','vehicle','🚜',1],['v3','vehicle','🚌',1],['b0','building','🏠'],['b1','building','🏢'],['b2','building','🏫'],['b3','building','🏰'],['t0','tree','🌳'],['t1','tree','🌲'],['t2','tree','🌴']].forEach(([id,k,e,f])=>{
 const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='100px serif';g.textAlign='center';g.textBaseline='middle';
@@ -58,15 +59,20 @@ if(f){g.translate(128,0);g.scale(-1,1)}g.fillText(e,64,70);mk(id,k,e,c.toDataURL
 [['l0','Lake','#4aa8e8',1],['l1','Pond','#6cc4f0',.7]].forEach(([id,n,col,s])=>{const c=document.createElement('canvas');c.width=200;c.height=110;const g=c.getContext('2d');g.fillStyle=col;g.strokeStyle='#2b78b8';g.lineWidth=6;g.beginPath();g.ellipse(100,60,90*s,44*s,0,0,7);g.fill();g.stroke();g.strokeStyle='#fffa';g.lineWidth=4;g.beginPath();g.arc(100-30*s,60-5*s,18*s,3.4,5);g.stroke();g.beginPath();g.arc(100+20*s,60+10*s,12*s,3.4,5);g.stroke();mk(id,'lake',n,c.toDataURL())});
 [['w0','⛵',0],['w1','🚤',1],['w2','🛶',0]].forEach(([id,e,f])=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='100px serif';g.textAlign='center';g.textBaseline='middle';if(f){g.translate(128,0);g.scale(-1,1)}g.fillText(e,64,70);mk(id,'boat',e,c.toDataURL())});
 [['x0','🚂',1],['x1','🚃',0]].forEach(([id,e,f])=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='100px serif';g.textAlign='center';g.textBaseline='middle';if(f){g.translate(128,0);g.scale(-1,1)}g.fillText(e,64,70);mk(id,'train',e,c.toDataURL())});
+[['a0','🐄'],['a1','🐑'],['a2','🐕'],['a3','🐇']].forEach(([id,e])=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='100px serif';g.textAlign='center';g.textBaseline='middle';g.translate(128,0);g.scale(-1,1);g.fillText(e,64,70);mk(id,'animal',e,c.toDataURL())});
 try{custom=JSON.parse(localStorage.getItem('tr_items')||'[]');custom.forEach(c=>mk(c.id,c.kind,c.name,c.url))}catch(e){custom=[]}
-try{const w=JSON.parse(localStorage.getItem('tr_world')||'null');if(w&&w.pts&&w.pts.length>8){rv=w.rv||[];br=w.br||[];bj=w.bj||0;lev=w.lev||0;rpts=w.rp||[];rbr=w.rbr||[];rbj=w.rbj||0;rlev=w.rlev||0;lights=w.lights||[];pts=w.pts;placed=(w.placed||[]).filter(o=>items[o.id]&&o.i<pts.length)}}catch(e){}
+try{const w=JSON.parse(localStorage.getItem('tr_world')||'null');if(w&&w.pts&&w.pts.length>8){rv=w.rv||[];br=w.br||[];bj=w.bj||0;lev=w.lev||0;rpts=w.rp||[];rbr=w.rbr||[];rbj=w.rbj||0;rlev=w.rlev||0;lights=w.lights||[];ani=(w.ani||[]).filter(a=>items[a.id]);pts=w.pts;placed=(w.placed||[]).filter(o=>items[o.id]&&o.i<pts.length)}}catch(e){}
 function saveItems(){try{localStorage.setItem('tr_items',JSON.stringify(custom))}catch(e){alert('Garage is full - delete a toy first.')}}
-function saveWorld(){const s=cur;if(s)sw();try{localStorage.setItem('tr_world',JSON.stringify({pts,placed,rv,br,bj,lev,rp:rpts,rbr,rbj,rlev,lights}))}catch(e){}if(s)sw()}
+function saveWorld(){const s=cur;if(s)sw();try{localStorage.setItem('tr_world',JSON.stringify({pts,placed,rv,br,bj,lev,rp:rpts,rbr,rbj,rlev,lights,ani}))}catch(e){}if(s)sw()}
 function add(type){hist.push(pts.length);let p=pts[pts.length-1],{x,y,z,h}=p;
 for(let i=0;i<8;i++){if(type=='L')h-=Math.PI/16;if(type=='R')h+=Math.PI/16;if(type=='U')z+=5;if(type=='D')z-=5;x+=Math.cos(h)*S;y+=Math.sin(h)*S;pts.push({x,y,z,h,k:st})}}
 if(!pts.length){pts=[{x:0,y:0,z:0,h:0}];add('S');hist.length=0}
 const sp=p=>[p.x-cam.x,p.y*Y-p.z-cam.y],pos=o=>{const[a,b]=sp(pts[o.i]);return[a+o.dx,b+o.dy]};
 function focusP(p){const[a,b]=sp(p);cam.x+=a-W/2;cam.y+=b-H/2}
+function okA(gx,gy){const nr=A=>A.some(p=>Math.hypot(p.x-gx,p.y*Y-p.z-gy)<34);if(nr(pts)||nr(rpts)||nr(br)||nr(rbr))return false;return!placed.some(o=>{if(items[o.id].kind!=='lake')return false;const p=pts[o.i];if(!p)return false;return Math.abs(gx-(p.x+o.dx))<75&&Math.abs(gy-(p.y*Y-p.z+o.dy-32))<42})}
+function animals(){const tr=placed.filter(o=>items[o.id].kind==='tree');ani.forEach(a=>{a.mv=0;if(!tr.length)return;
+if(a.tx==null||Math.hypot(a.tx-a.x,a.ty-a.y)<3){a.w=(a.w||0)+1;if(a.w<40)return;a.w=0;const o=tr[Math.floor(Math.random()*tr.length)],p=pts[o.i];if(!p)return;const bx=p.x+o.dx,by=p.y*Y-p.z+o.dy;for(let k=0;k<8;k++){const gx=bx+(Math.random()-.5)*140,gy=by+(Math.random()-.5)*70;if(okA(gx,gy)){a.tx=gx;a.ty=gy;break}}return}
+const d=Math.hypot(a.tx-a.x,a.ty-a.y),nx=a.x+(a.tx-a.x)/d*.6,ny=a.y+(a.ty-a.y)/d*.6;if(okA(nx,ny)){a.x=nx;a.y=ny;a.mv=1;a.fl=a.tx<a.x-.5?1:a.tx>a.x+.5?0:a.fl}else a.tx=null})}
 function sw(){[pts,rpts]=[rpts,pts];[br,rbr]=[rbr,br];[bj,rbj]=[rbj,bj];[lev,rlev]=[rlev,lev];[hist,rhist]=[rhist,hist];[st,rsx]=[rsx,st];cur^=1}
 function lvr(J,lv,col){const lx=J[0],ly=J[1]-30;cx.fillStyle=col;cx.strokeStyle='#333';cx.lineWidth=3;cx.beginPath();cx.arc(lx,ly,16,0,7);cx.fill();cx.stroke();cx.strokeStyle='#d33';cx.lineWidth=6;cx.lineCap='round';cx.beginPath();cx.moveTo(lx,ly+4);cx.lineTo(lx+(lv?12:-12),ly-12);cx.stroke();cx.fillStyle='#d33';cx.beginPath();cx.arc(lx+(lv?12:-12),ly-12,5,0,7);cx.fill()}
 function lgt(x,y,g){cx.fillStyle='#333';cx.fillRect(x-2,y-30,4,30);cx.fillRect(x-9,y-66,18,38);cx.fillStyle=g?'#3a5a3a':'#ff3b30';cx.beginPath();cx.arc(x,y-56,6,0,7);cx.fill();cx.fillStyle=g?'#34c759':'#5a3a3a';cx.beginPath();cx.arc(x,y-40,6,0,7);cx.fill()}
@@ -121,6 +127,7 @@ cx.drawImage(im,-w/2,-h+4,w,h);cx.restore()}])});
 if(boat&&items[boat]&&rv.length>1){const bt=items[boat],R=rv.map(sp),i=Math.min(Math.floor(tb),rv.length-2),f=tb-i,bx=R[i][0]+(R[i+1][0]-R[i][0])*f,by=R[i][1]+(R[i+1][1]-R[i][1])*f+Math.sin(tk*.08)*2,dx=(R[i+1][0]-R[i][0])*bdir,dy=(R[i+1][1]-R[i][1])*bdir;L.push([by,()=>{const im=bt.im;if(!im.naturalWidth)return;const h=HT.boat,w=Math.min(h*im.naturalWidth/im.naturalHeight,110);cx.save();cx.translate(bx,by+8);if(dx<0){cx.scale(-1,1);cx.rotate(Math.atan2(dy,-dx)*.5)}else cx.rotate(Math.atan2(dy,dx)*.5);cx.drawImage(im,-w/2,-h+6,w,h);cx.restore()}])}
 if(train&&items[train]&&rpts.length>1){sw();const hid=inTun(tr1),c=carPos(tr1);sw();if(!hid){const it=items[train];L.push([c.y+6,()=>{const im=it.im;if(!im.naturalWidth)return;const h=HT.train,w=Math.min(h*im.naturalWidth/im.naturalHeight,170);cx.save();cx.translate(c.x,c.y+6);if(c.dx<0){cx.scale(-1,1);cx.rotate(Math.atan2(c.dy,-c.dx))}else cx.rotate(Math.atan2(c.dy,c.dx));cx.drawImage(im,-w/2,-h+4,w,h);cx.restore()}])}}
 lights.forEach(l=>{const q=(l.n===cur?pts:rpts)[l.i];if(!q)return;const s=sp(q);L.push([s[1],()=>lgt(s[0]+26,s[1],l.g)])});
+ani.forEach(a=>{const it=items[a.id];if(!it)return;const sx=a.x-cam.x,sy=a.y-cam.y;L.push([sy,()=>{const im=it.im;if(!im.naturalWidth)return;const h=HT.animal,w=Math.min(h*im.naturalWidth/im.naturalHeight,h*2),hp=a.mv?Math.abs(Math.sin(tk*.3))*5:0;cx.fillStyle='#0003';cx.beginPath();cx.ellipse(sx,sy,w/3,5,0,0,7);cx.fill();cx.save();cx.translate(sx,sy-hp);if(a.fl)cx.scale(-1,1);cx.drawImage(im,-w/2,-h,w,h);cx.restore()}])});
 L.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]());
 if(br.length>1){const J=P[bj],lx=J[0],ly=J[1]-30;cx.fillStyle='#ffd54a';cx.strokeStyle='#333';cx.lineWidth=3;cx.beginPath();cx.arc(lx,ly,16,0,7);cx.fill();cx.stroke();cx.strokeStyle='#d33';cx.lineWidth=6;cx.lineCap='round';cx.beginPath();cx.moveTo(lx,ly+4);cx.lineTo(lx+(lev?12:-12),ly-12);cx.stroke();cx.fillStyle='#d33';cx.beginPath();cx.arc(lx+(lev?12:-12),ly-12,5,0,7);cx.fill()}
 runs('t').forEach(r=>{if(r.length<2)return;cx.lineCap='butt';RP(r,0);cx.strokeStyle='rgba(0,0,0,.12)';cx.lineWidth=34;cx.setLineDash([4,10]);cx.stroke();cx.setLineDash([]);
@@ -132,9 +139,9 @@ mt('#a9c2dc',hz*.9,60,.04,0);mt('#7fa6b8',hz*.6,40,.1,2);
 const c=(a,b,r)=>{cx.beginPath();cx.arc(a,b,r,0,7);cx.fill()};cx.fillStyle='#fff';
 for(let i=0;i<6;i++){const w=W+300,x=(((i*260+tk*.25-cam.x*.03)%w)+w)%w-150,y=hz*(.12+.5*((i*37)%10)/10);c(x,y,16);c(x+18,y-8,20);c(x+40,y,16);c(x+20,y+4,18)}
 cx.globalAlpha=.85;cx.strokeStyle='#333';cx.lineWidth=2;cx.lineCap='round';for(let i=0;i<5;i++){const w=W+200,x=(((i*190+tk*(.7+i*.12))%w)+w)%w-100,y=hz*(.18+.55*((i*53)%10)/10)+Math.sin(tk*.03+i)*8,f=Math.sin(tk*.2+i*2)*5;cx.beginPath();cx.moveTo(x-9,y-f);cx.quadraticCurveTo(x-4,y-3,x,y);cx.quadraticCurveTo(x+4,y-3,x+9,y-f);cx.stroke()}cx.globalAlpha=1}
-function frame(){if(mode==='drive'&&going){mv(t,1);if(veh2)mv(t2,.85);if(train){sw();mv(tr1,.9);sw()}if(boat&&rv.length>1){tb+=bdir*.1;if(tb>=rv.length-1.01){tb=rv.length-1.01;bdir=-1}if(tb<=0){tb=0;bdir=1}}
+function frame(){animals();if(mode==='drive'&&going){mv(t,1);if(veh2)mv(t2,.85);if(train){sw();mv(tr1,.9);sw()}if(boat&&rv.length>1){tb+=bdir*.1;if(tb>=rv.length-1.01){tb=rv.length-1.01;bdir=-1}if(tb<=0){tb=0;bdir=1}}
 
-const c=carPos(t);cam.x+=(c.x+cam.x-W/2-cam.x)*.12;cam.y+=(c.y+cam.y-H/2-cam.y)*.12}
+if(fol){const c=carPos(t);cam.x+=(c.x+cam.x-W/2-cam.x)*.12;cam.y+=(c.y+cam.y-H/2-cam.y)*.12}}
 draw();sky();requestAnimationFrame(frame)}
 function rs(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W;cv.height=H}
 addEventListener('resize',rs);
@@ -142,17 +149,17 @@ let dn=null;
 cv.onpointerdown=e=>{dn={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,m:false};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!dn)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y;if(Math.abs(dx)+Math.abs(dy)>8)dn.m=true;if(dn.m){cam.x=dn.cx-dx/zm;cam.y=dn.cy-dy/zm}};
 cv.onpointerup=e=>{if(dn&&!dn.m){if(mode==='build')tap(e);else levTap(e)}dn=null};
-function tap(e){const s=net&&!cur&&(target==='branch'||tool==='light');if(s)sw();try{tap0(e)}finally{if(s)sw()}}
+function tap(e){const s=net&&!cur&&((target==='branch'&&!rbr.length)||tool==='light');if(s)sw();try{tap0(e)}finally{if(s)sw()}}
 function tap0(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-W/2)/zm+W/2,y=(e.clientY-r.top-H/2)/zm+H/2;
 if(tool==='light'){let bi=0,bd=1e12;pts.forEach((p,i)=>{const[a,b]=sp(p);const d=(a-x)**2+(b-y)**2;if(d<bd){bd=d;bi=i}});if(bd<60*60&&bi>1&&bi<pts.length-2){lights.push({n:cur,i:bi,g:0});saveWorld()}return}
-if(tool==='erase'){let b=-1,bd=3600;placed.forEach((o,k)=>{const[a,c]=pos(o);const d=(a-x)**2+(c-40-y)**2;if(d<bd){bd=d;b=k}});if(b>=0){placed.splice(b,1);saveWorld()}else{const li=lights.findIndex(l=>{const q=sp((l.n?rpts:pts)[l.i]);return Math.hypot(q[0]+26-x,q[1]-48-y)<40});if(li>=0){lights.splice(li,1);saveWorld()}}return}
-if(target==='branch'&&!br.length){let bi=0,bd=1e12;pts.forEach((p,i)=>{const[a,b]=sp(p);const d=(a-x)**2+(b-y)**2;if(d<bd){bd=d;bi=i}});if(bd<50*50&&bi>1&&bi<pts.length-3){bj=bi;const p=pts[bi];br=[{x:p.x,y:p.y,z:p.z,h:p.h}];rst();saveWorld()}ui();return}if(target==='river'&&!rv.length){rv=[{x:x+cam.x,y:(y+cam.y)/Y,z:0,h:Math.PI/2}];saveWorld();ui();return}if(!sel)return;let bi=0,bd=1e12;pts.forEach((p,i)=>{const[a,b]=sp(p);const d=(a-x)**2+(b-y)**2;if(d<bd){bd=d;bi=i}});
-const kk=pts[bi].k,lk=items[sel].kind==='lake',md=kk==='b'&&lk?0:kk==='t'?62:lk?70:30;if(bd<md*md)return;if(br.some(p=>{const[a,b]=sp(p);return(a-x)**2+(b-y)**2<30*30}))return;const[a,b]=sp(pts[bi]);placed.push({id:sel,i:bi,dx:x-a,dy:y-b});saveWorld()}
+if(tool==='erase'){let b=-1,bd=3600;placed.forEach((o,k)=>{const[a,c]=pos(o);const d=(a-x)**2+(c-HT[items[o.id].kind]/2-y)**2;if(d<bd){bd=d;b=k}});if(b>=0){placed.splice(b,1);saveWorld()}else{const ai=ani.findIndex(a=>Math.hypot(a.x-cam.x-x,a.y-cam.y-HT.animal/2-y)<40);if(ai>=0){ani.splice(ai,1);saveWorld();return}const li=lights.findIndex(l=>{const q=sp((l.n?rpts:pts)[l.i]);return Math.hypot(q[0]+26-x,q[1]-48-y)<40});if(li>=0){lights.splice(li,1);saveWorld()}}return}
+if(target==='branch'&&!br.length){let bi=0,bd=1e12;pts.forEach((p,i)=>{const[a,b]=sp(p);const d=(a-x)**2+(b-y)**2;if(d<bd){bd=d;bi=i}});if(bd<50*50&&bi>1&&bi<pts.length-3){bj=bi;const p=pts[bi];br=[{x:p.x,y:p.y,z:p.z,h:p.h}];rst();saveWorld()}ui();return}if(target==='river'&&!rv.length){rv=[{x:x+cam.x,y:(y+cam.y)/Y,z:0,h:Math.PI/2}];saveWorld();ui();return}if(!sel)return;if(items[sel].kind==='animal'){const gx=x+cam.x,gy=y+cam.y+HT.animal/2;if(okA(gx,gy)){ani.push({id:sel,x:gx,y:gy});saveWorld()}return}let bi=0,bd=1e12;pts.forEach((p,i)=>{const[a,b]=sp(p);const d=(a-x)**2+(b-y)**2;if(d<bd){bd=d;bi=i}});
+const kk=pts[bi].k,lk=items[sel].kind==='lake',md=kk==='b'&&lk?0:kk==='t'?62:lk?70:30;if(bd<md*md)return;if(br.some(p=>{const[a,b]=sp(p);return(a-x)**2+(b-y)**2<30*30}))return;const[a,b]=sp(pts[bi]);placed.push({id:sel,i:bi,dx:x-a,dy:y-b+HT[items[sel].kind]/2});saveWorld()}
 function ui(){const s=net&&mode==='build'&&!cur;if(s)sw();ui0();if(s)sw()}
-function ui0(){document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+function ui0(){$('#joy').hidden=mode!=='build';document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
 const B=(a,l,on)=>`<button data-a="${a}"${on?' class="on"':''}>${l}</button>`;
-$('#ctl').innerHTML=mode==='build'?B('tr','🛣️ Road',target==='road'&&!net)+B('tl','🚂 Rail',target==='road'&&net==1)+B('tv','🌊 River',target==='river')+B('tb','🔀 Split',target==='branch')+(target==='branch'?(br.length?'':'<small>Tap the road where the side road splits</small>')+B('U','⬆️ Hill up')+B('D','⬇️ Hill down')+B('S','➡️ Straight')+B('L','↰ Left')+B('R','↱ Right')+B('undo','↩️ Undo'):target==='river'?(rv.length?'':'<small>Tap the map to start the river</small>')+B('S','➡️ Straight')+B('L','↰ Left')+B('R','↱ Right')+B('undo','↩️ Undo'):B('U','⬆️ Hill up')+B('D','⬇️ Hill down')+B('S','➡️ Straight')+B('L','↰ Left')+B('R','↱ Right')+B('B','🌉 Bridge',st==='b')+B('T','⛰️ Tunnel',st==='t')+B('close','🔗 Close loop')+B('undo','↩️ Undo'))+B('light','🚦 Light',tool==='light')+B('erase','🧽 Erase',tool==='erase'):B('go',going?'⏸ Stop':'▶️ Go!')+B('re','🔄 Restart')+(br.length>1?B('lev',lev?'🔀 Lever: side road':'🔀 Lever: main road'):'')+(rbr.length>1?B('rlev',rlev?'🚆 Lever: side track':'🚆 Lever: main track'):'')+(lights.length?B('lall','🚦 Switch lights'):'')+(train?B('xt','✖ Remove train'):'')+(train&&rpts.length<2?'<small>Build a rail track for the train</small>':'')+B('s0','1️⃣ Car 1',!slot)+B('s1','2️⃣ Car 2',slot==1)+(veh2?B('x2','✖ Remove car 2'):'')+(boat?B('xb','✖ Remove boat'):'')+(boat&&rv.length<2?'<small>Build a river for the boat</small>':'')+(slot&&!veh2?'<small>Pick car 2 below</small>':'');
-const ks=mode==='build'?['building','tree','lake']:['vehicle','boat','train'];
+$('#ctl').innerHTML=mode==='build'?B('tr','🛣️ Road',target==='road'&&!net)+B('tl','🚂 Rail',target==='road'&&net==1)+B('tv','🌊 River',target==='river')+B('tb','🔀 Split',target==='branch')+(target==='branch'?(br.length?'':'<small>Tap the road where the side road splits</small>')+B('undo','↩️ Undo'):target==='river'?(rv.length?'':'<small>Tap the map to start the river</small>')+B('undo','↩️ Undo'):B('B','🌉 Bridge',st==='b')+B('T','⛰️ Tunnel',st==='t')+B('close','🔗 Close loop')+B('undo','↩️ Undo'))+B('light','🚦 Light',tool==='light')+B('erase','🧽 Erase',tool==='erase'):B('go',going?'⏸ Stop':'▶️ Go!')+B('re','🔄 Restart')+(br.length>1?B('lev',lev?'🔀 Lever: side road':'🔀 Lever: main road'):'')+(rbr.length>1?B('rlev',rlev?'🚆 Lever: side track':'🚆 Lever: main track'):'')+(lights.length?B('lall','🚦 Switch lights'):'')+B('fol',fol?'📍 Follow: on':'📍 Follow: off',fol)+(train?B('xt','✖ Remove train'):'')+(train&&rpts.length<2?'<small>Build a rail track for the train</small>':'')+B('s0','1️⃣ Car 1',!slot)+B('s1','2️⃣ Car 2',slot==1)+(veh2?B('x2','✖ Remove car 2'):'')+(boat?B('xb','✖ Remove boat'):'')+(boat&&rv.length<2?'<small>Build a river for the boat</small>':'')+(slot&&!veh2?'<small>Pick car 2 below</small>':'');
+const ks=mode==='build'?['building','tree','lake','animal']:['vehicle','boat','train'];
 $('#pal').innerHTML=Object.values(items).filter(i=>ks.includes(i.kind)).map(i=>`<button data-i="${i.id}"${(mode==='build'?sel===i.id&&tool!=='erase':(i.kind==='train'?train===i.id:i.kind==='boat'?boat===i.id:(slot?veh2:veh)===i.id))?' class="on"':''}><img src="${i.url}"></button>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 if(b.dataset.m){mode=b.dataset.m;going=false;rst();if(mode==='drive'){focus(0)}else focus(pts.length-1);ui()}
@@ -160,15 +167,17 @@ else if(b.dataset.i){if(mode==='build'){sel=b.dataset.i;tool=null}else if(items[
 else if(b.dataset.a){const a=b.dataset.a;if(net&&mode==='build'&&!cur)sw();
 if('UDSLRBT'.includes(a)&&a.length==1){if(target==='river'){if(rv.length&&'LRS'.includes(a))addR(a)}else if(target==='branch'){if(br.length&&'UDSLR'.includes(a))addBr(a)}else if(a==='B'||a==='T')st=st===a.toLowerCase()?0:a.toLowerCase();else{add(a);focus(pts.length-1)}saveWorld();tool=null}
 else if(a==='undo'&&target==='branch'){if(br.length>8)br.length-=8;else br=[];rst();saveWorld()}else if(a==='undo'&&target==='river'){if(rv.length>8)rv.length-=8;else rv=[];saveWorld()}else if(a==='undo'){const n=hist.length?pts.length-hist.pop():8;if(pts.length-n>=9){pts.length-=n;if(bj>=pts.length-2)br=[];if(!net)placed=placed.filter(o=>o.i<pts.length);focus(pts.length-1);saveWorld()}}
-else if(a==='erase')tool=tool==='erase'?null:'erase';else if(a==='light')tool=tool==='light'?null:'light';else if(a==='rlev')rlev=rlev?0:1;else if(a==='lall'){const g=lights.every(l=>l.g)?0:1;lights.forEach(l=>l.g=g);saveWorld()}else if(a==='xt')train=null;
+else if(a==='erase')tool=tool==='erase'?null:'erase';else if(a==='light')tool=tool==='light'?null:'light';else if(a==='rlev')rlev=rlev?0:1;else if(a==='lall'){const g=lights.every(l=>l.g)?0:1;lights.forEach(l=>l.g=g);saveWorld()}else if(a==='xt')train=null;else if(a==='fol')fol=fol?0:1;
 else if(a==='go'){going=!going}
 else if(a==='re'){rst();going=false;focus(0)}else if(a==='s0')slot=0;else if(a==='s1')slot=1;else if(a==='x2'){veh2=null;slot=0}else if(a==='xb')boat=null;else if(a==='close')closeLoop();else if(a==='tr'){if(cur)sw();net=0;target='road'}else if(a==='tl'){if(!cur)sw();if(!pts.length){pts=[{x:0,y:220,z:0,h:0}];add('S');hist.length=0}focus(pts.length-1);sw();net=1;target='road'}else if(a==='tv')target='river';else if(a==='tb')target='branch';else if(a==='lev')lev=lev?0:1;else if(a==='zi')zm=Math.min(1.8,zm*1.25);else if(a==='zo')zm=Math.max(.3,zm/1.25);ui();if(cur)sw();
 ui()}});
 /* Garage */
 function garage(){$('#gg').innerHTML=Object.values(items).map(i=>`<button class="g" data-g="${i.id}"><img src="${i.url}">${custom.some(c=>c.id===i.id)?`<button class="x" data-x="${i.id}">✕</button>`:''}</button>`).join('')}
+$('#nw').onclick=()=>$('#cm').hidden=false;$('#cn').onclick=()=>$('#cm').hidden=true;
+$('#cy').onclick=()=>{if(cur)sw();hist=[];st=0;pts=[{x:0,y:0,z:0,h:0}];add('S');hist.length=0;rpts=[];rbr=[];rbj=0;rlev=0;rhist=[];rsx=0;placed=[];rv=[];br=[];bj=0;lev=0;lights=[];ani=[];net=0;target='road';tool=null;going=false;rst();cam.x=-200;cam.y=-250;focus(pts.length-1);saveWorld();$('#cm').hidden=true;ui()};
 $('#gar').onclick=()=>{garage();$('#gm').hidden=false};$('#gcl').onclick=()=>$('#gm').hidden=true;
 $('#gg').onclick=e=>{const x=e.target.closest('[data-x]'),g=e.target.closest('[data-g]');
-if(x){e.stopPropagation();const id=x.dataset.x;custom=custom.filter(c=>c.id!==id);delete items[id];placed=placed.filter(o=>o.id!==id);if(veh===id)veh='v0';if(veh2===id)veh2=null;if(boat===id)boat=null;if(train===id)train=null;if(sel===id)sel='b0';saveItems();saveWorld();garage();ui()}
+if(x){e.stopPropagation();const id=x.dataset.x;custom=custom.filter(c=>c.id!==id);delete items[id];placed=placed.filter(o=>o.id!==id);if(veh===id)veh='v0';if(veh2===id)veh2=null;if(boat===id)boat=null;if(train===id)train=null;ani=ani.filter(a=>a.id!==id);if(sel===id)sel='b0';saveItems();saveWorld();garage();ui()}
 else if(g&&items[g.dataset.g].kind==='train'){train=g.dataset.g;mode='drive';rst();going=false;focus(0);$('#gm').hidden=true;ui()}else if(g&&items[g.dataset.g].kind==='boat'){boat=g.dataset.g;mode='drive';rst();going=false;focus(0);$('#gm').hidden=true;ui()}else if(g&&items[g.dataset.g].kind==='vehicle'){if(slot)veh2=g.dataset.g;else veh=g.dataset.g;mode='drive';rst();going=false;focus(0);$('#gm').hidden=true;ui()}};
 /* Photo to cartoon */
 let base=null,bg=null,res=null;
